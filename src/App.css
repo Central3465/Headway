@@ -1,0 +1,10 @@
+.empty-state {
+  margin: 60px 28px;
+  text-align: center;
+  color: var(--text);
+  font-size: 15px;
+}
+
+#spacer {
+  height: 40px;
+}
