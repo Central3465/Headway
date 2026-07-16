@@ -1,0 +1,301 @@
+.route-card {
+  margin: 20px 28px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: left;
+  overflow: hidden;
+}
+
+.route-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.route-card__head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.route-card__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2e9e50;
+  flex-shrink: 0;
+}
+
+.route-card__dot.is-disrupted {
+  background: #e0a419;
+}
+
+.route-card__badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(224, 164, 25, 0.15);
+  color: #a06c05;
+  white-space: nowrap;
+}
+
+.route-card__badge--muted {
+  background: var(--social-bg);
+  color: var(--text);
+}
+
+.route-card__badge--error {
+  background: rgba(220, 53, 69, 0.12);
+  color: #c22638;
+}
+
+.route-card__spacer {
+  flex: 1;
+}
+
+.route-card__endpoints {
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 320px;
+}
+
+.route-card__count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-h);
+}
+
+.route-card__count svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+
+.route-card__fit {
+  border: none;
+  background: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text);
+  cursor: pointer;
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+
+.route-card__fit:hover {
+  background: var(--social-bg);
+  color: var(--text-h);
+}
+
+.route-card__fit.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.route-card__remove {
+  border: none;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.route-card__remove:hover {
+  background: var(--social-bg);
+  color: #c22638;
+}
+
+.route-card__loading,
+.route-card__error {
+  padding: 28px 18px;
+  text-align: center;
+  color: var(--text);
+}
+
+.route-card__error .btn {
+  margin-top: 10px;
+}
+
+.route-diagram {
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+}
+
+.route-diagram__track {
+  position: relative;
+  height: 100%;
+  transition: transform 0.15s ease;
+}
+
+.route-diagram__connectors,
+.route-diagram__vehicle-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.route-diagram__spine {
+  stroke: var(--border);
+  stroke-width: 3;
+}
+
+.route-diagram__stop-dot {
+  fill: var(--text-h);
+}
+
+.route-diagram__connector {
+  stroke: var(--border);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.route-diagram__connector--bunching {
+  stroke: #dc3545;
+}
+.route-diagram__connector--gap {
+  stroke: #e0a419;
+}
+.route-diagram__connector--normal {
+  stroke: #2e9e50;
+}
+
+.route-diagram__connector--scheduled {
+  stroke-width: 2.5;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+
+.route-diagram__bus-dot {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.route-diagram__bus-dot--normal {
+  fill: #2e9e50;
+}
+.route-diagram__bus-dot--gap {
+  fill: #e0a419;
+}
+.route-diagram__bus-dot--bunching {
+  fill: #dc3545;
+}
+.route-diagram__bus-dot--unknown {
+  fill: #9aa0ab;
+}
+
+.route-diagram__bus-dot--scheduled {
+  fill: none;
+  stroke-width: 1.5;
+}
+.route-diagram__bus-dot--scheduled.route-diagram__bus-dot--bunching {
+  stroke: #dc3545;
+}
+.route-diagram__bus-dot--scheduled.route-diagram__bus-dot--gap {
+  stroke: #e0a419;
+}
+
+.route-diagram__stop {
+  position: absolute;
+  width: 30px;
+  height: 68px;
+  background: #f5c344;
+  border: 1px solid #d9a821;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #6b4e05;
+  line-height: 1.1;
+}
+
+.bus-card {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-h);
+  border: 1px solid transparent;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.bus-card__eta {
+  display: flex;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.bus-card__gap {
+  font-size: 12px;
+}
+
+.bus-card__reg {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.bus-card__trip,
+.bus-card__dest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.bus-card--normal {
+  background: rgba(46, 158, 80, 0.18);
+  border-color: rgba(46, 158, 80, 0.5);
+}
+
+.bus-card--gap {
+  background: rgba(224, 164, 25, 0.2);
+  border-color: rgba(224, 164, 25, 0.55);
+}
+
+.bus-card--bunching {
+  background: rgba(220, 53, 69, 0.18);
+  border-color: rgba(220, 53, 69, 0.5);
+}
+
+.bus-card--unknown {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--social-bg),
+    var(--social-bg) 6px,
+    var(--border) 6px,
+    var(--border) 12px
+  );
+  border-color: var(--border);
+}
+
+.bus-card--bustimes {
+  border-left: 3px solid #2b7de1;
+}
+
+.bus-card--bustimes .bus-card__eta {
+  color: #2b7de1;
+}

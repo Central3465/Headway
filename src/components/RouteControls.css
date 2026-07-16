@@ -1,0 +1,139 @@
+.controls {
+  margin: 20px 28px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  text-align: left;
+  background: var(--bg);
+}
+
+.controls__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.controls__tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  padding: 10px 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.controls__tab svg {
+  width: 16px;
+  height: 16px;
+}
+
+.controls__tab:hover {
+  color: var(--text-h);
+}
+
+.controls__tab.is-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.controls__panel {
+  padding: 20px;
+}
+
+.controls__inputs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.controls__input-wrap {
+  position: relative;
+}
+
+.controls__input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 15px;
+  padding: 10px 34px 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.controls__input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.controls__input-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 50%;
+}
+
+.controls__input-clear:hover {
+  background: var(--social-bg);
+  color: var(--text-h);
+}
+
+.controls__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.btn {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 11px 22px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: filter 0.15s, box-shadow 0.15s;
+}
+
+.btn:hover {
+  filter: brightness(0.95);
+}
+
+.btn:active {
+  filter: brightness(0.88);
+}
+
+.btn--primary {
+  background: #1e9e57;
+  color: #fff;
+}
+
+.btn--danger {
+  background: #dc3545;
+  color: #fff;
+}
+
+@media (max-width: 720px) {
+  .controls__inputs {
+    grid-template-columns: 1fr;
+  }
+}

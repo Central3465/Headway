@@ -1,0 +1,58 @@
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-header__icon {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.app-header__brand h1 {
+  font-size: 22px;
+  margin: 0;
+  letter-spacing: -0.2px;
+}
+
+.app-header__meta {
+  text-align: right;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.app-header__meta p {
+  margin: 0;
+}
+
+.app-header__author {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.app-header__clock {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .app-header__meta {
+    text-align: left;
+  }
+}
