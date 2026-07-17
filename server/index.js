@@ -96,6 +96,17 @@ app.get('/api/bustimes/vehicles', async (req, res) => {
   }
 })
 
+// Live arrivals for a specific stop — real-time, no caching.
+app.get('/api/stop/:stopId/arrivals', async (req, res) => {
+  const { stopId } = req.params
+  try {
+    const data = await tflFetch(`/StopPoint/${encodeURIComponent(stopId)}/Arrivals`, { ttlMs: 8000 })
+    res.json(data)
+  } catch (err) {
+    handleTflError(res, err)
+  }
+})
+
 app.get('/api/health', (req, res) => res.json({ ok: true }))
 
 app.listen(PORT, () => {
