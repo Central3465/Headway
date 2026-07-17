@@ -59,6 +59,10 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
   const diagramRef = useRef(null)
   const [fitToScreen, setFitToScreen] = useState(false)
   const [containerWidth, setContainerWidth] = useState(0)
+  const [selectedStopId, setSelectedStopId] = useState(null)
+  const [arrivalsData, setArrivalsData] = useState(null)
+  const [arrivalsLoading, setArrivalsLoading] = useState(false)
+  const [arrivalsError, setArrivalsError] = useState(null)
 
   useEffect(() => {
     const el = diagramRef.current
@@ -69,6 +73,29 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
+
+  const handleStopClick = async (stopId, stopName) => {
+    if (selectedStopId === stopId) {
+      setSelectedStopId(null)
+      return
+    }
+    setSelectedStopId(stopId)
+    setArrivalsLoading(true)
+    setArrivalsError(null)
+    try {
+      const response = await fetch(`/api/stop/${encodeURIComponent(stopId)}/arrivals`)
+      if (!response.ok) {
+        throw new Error('Failed to fetch arrivals')
+      }
+      const arrivals = await response.json()
+      setArrivalsData({ stopName, arrivals })
+    } catch (err) {
+      setArrivalsError(err.message)
+      setArrivalsData(null)
+    } finally {
+      setArrivalsLoading(false)
+    }
+  }
 
   const computed = useMemo(() => {
     if (!data) return null
@@ -99,9 +126,15 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
       const scheduledX = scheduledFraction == null ? null : Math.min(Math.max(scheduledFraction * trackWidth, 0), trackWidth)
       return { ...v, x: fraction * trackWidth, scheduledX }
     })
-    layoutCards(vehicles)
 
-    return { stopsByDirection, spineDirection, spineStops, vehicles, trackWidth }
+    // Prioritize TfL vehicles: exclude bustimes vehicles if a matching TfL vehicle exists
+    const filteredVehicles = vehicles.filter((v) => {
+      if (v.source !== 'bustimes') return true
+      return !vehicles.some((tfl) => tfl.source === 'tfl' && tfl.vehicleId === v.tflCode)
+    })
+    layoutCards(filteredVehicles)
+
+    return { stopsByDirection, spineDirection, spineStops, vehicles: filteredVehicles, trackWidth }
   }, [data, lineId, options.avgStopSeconds, options.targetHeadwayMin])
 
   const hasDisruption = data?.info?.disruptions?.length > 0
@@ -195,7 +228,17 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
                 className="route-diagram__spine"
               />
               {computed.spineStops.map((s, i) => (
-                <circle key={s.id} cx={i * STOP_SPACING + CARD_W / 2} cy={LINE_Y} r={4} className="route-diagram__stop-dot" />
+                <g key={s.id}>
+                  <circle cx={i * STOP_SPACING + CARD_W / 2} cy={LINE_Y} r={4} className="route-diagram__stop-dot" />
+                  <circle
+                    cx={i * STOP_SPACING + CARD_W / 2}
+                    cy={LINE_Y - 20}
+                    r={6}
+                    className={`route-diagram__stop-click-dot${selectedStopId === s.id ? ' is-active' : ''}`}
+                    onClick={() => handleStopClick(s.id, s.name)}
+                    style={{ cursor: 'pointer' }}
+                  />
+                </g>
               ))}
             </svg>
 
@@ -271,7 +314,7 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
                 )
               })}
             </svg>
-
+            
             {computed.vehicles.map((v) => {
               const cardTop =
                 v.side === 'top'
@@ -300,12 +343,46 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
                     )}
                   </span>
                   <span className="bus-card__reg">{v.vehicleId}</span>
-                  <span className="bus-card__trip">Trip {v.tripId}</span>
+                  {/*<span className="bus-card__trip">Trip {v.tripId}</span>*/}
                   <span className="bus-card__dest">{v.destinationName}</span>
                 </div>
               )
             })}
           </div>
+        </div>
+      )}
+
+      {selectedStopId && (
+        <div className="stop-arrivals-popup">
+          <button
+            type="button"
+            className="stop-arrivals-popup__close"
+            onClick={() => setSelectedStopId(null)}
+            aria-label="Close arrivals"
+          >
+            ×
+          </button>
+          <h3 className="stop-arrivals-popup__title">{arrivalsData?.stopName}</h3>
+          {arrivalsLoading && <p className="stop-arrivals-popup__loading">Loading arrivals...</p>}
+          {arrivalsError && <p className="stop-arrivals-popup__error">Error: {arrivalsError}</p>}
+          {arrivalsData && arrivalsData.arrivals.length === 0 && (
+            <p className="stop-arrivals-popup__empty">No arrivals found</p>
+          )}
+          {arrivalsData && arrivalsData.arrivals.length > 0 && (
+            <div className="stop-arrivals-popup__list">
+              {arrivalsData.arrivals.slice(0, 10).map((arrival, idx) => (
+                <div key={idx} className="stop-arrival-item">
+                  <span className="stop-arrival-item__line">{arrival.lineName}</span>
+                  <span className="stop-arrival-item__destination">{arrival.destinationName}</span>
+                  <span className="stop-arrival-item__time">
+                    {arrival.timeToStation
+                      ? `${Math.round(arrival.timeToStation / 60)}m`
+                      : 'Due'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>

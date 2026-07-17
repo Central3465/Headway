@@ -7,17 +7,10 @@ export const HEADWAY_STATUS = {
   UNKNOWN: 'unknown',
 }
 
-// Naptan stop-point ids encode a bay letter suffix (e.g. "490012692E" vs
-// "490012692W") that can differ between the sequence endpoint and a given
-// arrival prediction for the same physical stop. Stripping the trailing
-// letters gives a stable key to fall back on when the exact id doesn't match.
 function stopKey(id) {
   return id.replace(/[A-Za-z]+$/, '')
 }
 
-// Picks the longest stopPointSequence branch for a direction — routes with
-// short branches/turnbacks report multiple sequences per direction, and the
-// longest one is the representative full route.
 export function getDirectionStops(sequence, direction) {
   const candidates = (sequence?.stopPointSequences || []).filter((s) => s.direction === direction)
   if (candidates.length === 0) return []
@@ -186,6 +179,7 @@ export function computeBustimesVehicleStates(stopsByDirection, bustimesVehicles 
       const idx = nearest.index
       return {
         vehicleId: v.vehicle?.name || `bt-${v.id}`,
+        tflCode: v.tfl_code,
         tripId: v.trip_id,
         direction,
         destinationName: v.destination || 'Unknown',
