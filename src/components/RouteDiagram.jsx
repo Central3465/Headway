@@ -35,23 +35,42 @@ function isOffHeadway(v) {
 
 function layoutCards(vehicles) {
   const sides = { top: [], bottom: [] }
-  vehicles
-    .slice()
-    .sort((a, b) => a.x - b.x)
-    .forEach((v, i) => {
-      const side = i % 2 === 0 ? 'top' : 'bottom'
-      const lane = sides[side]
-      let laneIndex = 0
-      for (let l = 0; l < lane.length; l++) {
-        const last = lane[l]
-        if (last && Math.abs(last.x - v.x) < LANE_COLLISION_PX) {
-          laneIndex = Math.max(laneIndex, last.laneIndex + 1)
+
+  // Group vehicles by direction
+  const byDirection = {}
+  vehicles.forEach(v => {
+    if (!byDirection[v.direction]) byDirection[v.direction] = []
+    byDirection[v.direction].push(v)
+  })
+
+  // Assign directions to sides (consistent alphabetical ordering)
+  const directions = Object.keys(byDirection).sort()
+  const directionToSide = {
+    [directions[0]]: 'top',
+    [directions[1]]: 'bottom'
+  }
+
+  // Sort vehicles within each direction by x and assign to sides
+  directions.forEach(direction => {
+    byDirection[direction]
+      .sort((a, b) => a.x - b.x)
+      .forEach(v => {
+        const side = directionToSide[direction]
+        const lane = sides[side]
+
+        let laneIndex = 0
+        for (let l = 0; l < lane.length; l++) {
+          const last = lane[l]
+          if (last && Math.abs(last.x - v.x) < LANE_COLLISION_PX) {
+            laneIndex = Math.max(laneIndex, last.laneIndex + 1)
+          }
         }
-      }
-      lane.push({ x: v.x, laneIndex })
-      v.side = side
-      v.laneIndex = laneIndex
-    })
+        lane.push({ x: v.x, laneIndex })
+        v.side = side
+        v.laneIndex = laneIndex
+      })
+  })
+
   return vehicles
 }
 
@@ -134,7 +153,14 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
     })
     layoutCards(filteredVehicles)
 
-    return { stopsByDirection, spineDirection, spineStops, vehicles: filteredVehicles, trackWidth }
+    // Calculate required diagram height based on lanes
+    const topLanes = Math.max(...filteredVehicles.filter(v => v.side === 'top').map(v => v.laneIndex ?? -1), -1)
+    const bottomLanes = Math.max(...filteredVehicles.filter(v => v.side === 'bottom').map(v => v.laneIndex ?? -1), -1)
+    const spaceBelow = bottomLanes >= 0 ? CARD_GAP + (bottomLanes + 1) * LANE_STEP + CARD_H : 0
+    const minDiagramHeight = LINE_Y + spaceBelow
+    const diagramHeight = Math.max(DIAGRAM_HEIGHT, minDiagramHeight)
+
+    return { stopsByDirection, spineDirection, spineStops, vehicles: filteredVehicles, trackWidth, diagramHeight }
   }, [data, lineId, options.avgStopSeconds, options.targetHeadwayMin])
 
   const hasDisruption = data?.info?.disruptions?.length > 0
@@ -203,7 +229,7 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
           className="route-diagram"
           ref={diagramRef}
           style={{
-            height: fitToScreen ? DIAGRAM_HEIGHT * fitScale : DIAGRAM_HEIGHT,
+            height: fitToScreen ? computed.diagramHeight * fitScale : computed.diagramHeight,
             overflowX: fitToScreen ? 'hidden' : 'auto',
           }}
         >
@@ -218,7 +244,7 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
             <svg
               className="route-diagram__connectors"
               width={computed.trackWidth + CARD_W}
-              height={DIAGRAM_HEIGHT}
+              height={computed.diagramHeight}
             >
               <line
                 x1={CARD_W / 2}
@@ -258,7 +284,7 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
             <svg
               className="route-diagram__vehicle-layer"
               width={computed.trackWidth + CARD_W}
-              height={DIAGRAM_HEIGHT}
+              height={computed.diagramHeight}
             >
               {computed.vehicles.map((v) => {
                 const cx = v.x + CARD_W / 2
