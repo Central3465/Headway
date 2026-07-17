@@ -43,13 +43,19 @@ export default function App() {
         if (!serviceId) return
       }
       const bustimesVehicles = await fetchBustimesVehicles(serviceId)
+      const THREE_MINUTES_MS = 3 * 60 * 1000
+      const now = Date.now()
+      const recentVehicles = bustimesVehicles.filter(vehicle => {
+        const vehicleTime = new Date(vehicle.datetime).getTime()
+        return (now - vehicleTime) < THREE_MINUTES_MS
+      })
       setRouteState((prev) => {
         const entry = prev[routeId]
         if (!entry || !entry.data) return prev
-        return { ...prev, [routeId]: { ...entry, data: { ...entry.data, bustimesServiceId: serviceId, bustimesVehicles } } }
+        return { ...prev, [routeId]: { ...entry, data: { ...entry.data, bustimesServiceId: serviceId, bustimesVehicles: recentVehicles } } }
       })
     } catch {
-      // Ignore — TfL data still drives the diagram on its own.
+      // Ignore
     }
   }, [])
 

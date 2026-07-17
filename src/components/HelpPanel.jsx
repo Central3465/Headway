@@ -16,16 +16,16 @@ export default function HelpPanel() {
         <h3>Reading the diagram</h3>
         <ul>
           <li>
-            <span className="help__swatch help__swatch--normal" /> On time - Bus on schedule
+            <span className="help__swatch help__swatch--normal" /> On headway - Bus running on schedule; good spacing
           </li>
           <li>
-            <span className="help__swatch help__swatch--gap" /> Early: Bus running ahead of schedule
+            <span className="help__swatch help__swatch--gap" /> Large gap - Bus running ahead of schedule; large empty gaps spacing
           </li>
           <li>
-            <span className="help__swatch help__swatch--bunching" /> Late: Bus running behind schedule
+            <span className="help__swatch help__swatch--bunching" /> Bunching - Bus running behind schedule; is colliding with another bus; bunched spacing
           </li>
           <li>
-            <span className="help__swatch help__swatch--unknown" /> Offline: Vehicle dropped off diagram
+            <span className="help__swatch help__swatch--unknown" /> Live position: Bus running untracked by TfL; using secondary data source (bustimes.org)
           </li>
         </ul>
       </section>
