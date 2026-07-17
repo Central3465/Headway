@@ -146,11 +146,71 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
       return { ...v, x: fraction * trackWidth, scheduledX }
     })
 
-    // Prioritize TfL vehicles: exclude bustimes vehicles if a matching TfL vehicle exists
-    const filteredVehicles = vehicles.filter((v) => {
-      if (v.source !== 'bustimes') return true
-      return !vehicles.some((tfl) => tfl.source === 'tfl' && tfl.vehicleId === v.tflCode)
+    // For duplicate TfL vehicles at the same stop, keep only the one with shortest timeToStation (most recent/live)
+    const tflByIdDirStop = {}
+    vehicles.forEach((v) => {
+      if (v.source === 'tfl') {
+        const key = `${v.vehicleId}-${v.direction}-${v.naptanId}`
+        if (!tflByIdDirStop[key] || (v.timeToStation ?? Infinity) < (tflByIdDirStop[key].timeToStation ?? Infinity)) {
+          tflByIdDirStop[key] = v
+        }
+      }
     })
+
+    // Rebuild vehicles array with deduplicated TfL data, then filter out bustimes if matching TfL exists
+    const dedupTflVehicles = Object.values(tflByIdDirStop)
+    let filteredVehicles = dedupTflVehicles.filter((v) => v.source !== 'bustimes')
+
+    // Add bustimes vehicles only if no matching TfL vehicle exists
+    vehicles.forEach((v) => {
+      if (v.source === 'bustimes') {
+        const hasTflMatch = dedupTflVehicles.some((tfl) => tfl.vehicleId === v.tflCode && tfl.direction === v.direction)
+        if (!hasTflMatch) {
+          filteredVehicles.push(v)
+        }
+      }
+    })
+
+    // For each vehicle ID, if one direction has no status info, prefer the opposite direction
+    const vehiclesByIdAndDir = {}
+    filteredVehicles.forEach((v) => {
+      const key = v.vehicleId
+      if (!vehiclesByIdAndDir[key]) vehiclesByIdAndDir[key] = {}
+      if (!vehiclesByIdAndDir[key][v.direction]) vehiclesByIdAndDir[key][v.direction] = []
+      vehiclesByIdAndDir[key][v.direction].push(v)
+    })
+
+    const excludeIndices = new Set()
+    Object.entries(vehiclesByIdAndDir).forEach(([vehicleId, byDirection]) => {
+      const directions = Object.keys(byDirection)
+      if (directions.length === 2) {
+        const dir1Vehicles = byDirection[directions[0]]
+        const dir2Vehicles = byDirection[directions[1]]
+
+        dir1Vehicles.forEach((v1) => {
+          const hasStatus1 = v1.headwaySeconds != null || v1.gapBehindSeconds != null
+          const matchingDir2 = dir2Vehicles.find((v2) => {
+            const hasStatus2 = v2.headwaySeconds != null || v2.gapBehindSeconds != null
+            return hasStatus2
+          })
+
+          if (hasStatus1 && matchingDir2) {
+            excludeIndices.add(filteredVehicles.indexOf(v1))
+          }
+        })
+      }
+    })
+
+    filteredVehicles = filteredVehicles.filter((_, i) => !excludeIndices.has(i))
+
+    // If a vehicle has no lead vehicle (no headwaySeconds), default its status to 'normal' (on headway)
+    filteredVehicles = filteredVehicles.map((v) => {
+      if (v.headwaySeconds == null && v.source === 'tfl') {
+        return { ...v, headwayStatus: 'normal' }
+      }
+      return v
+    })
+
     layoutCards(filteredVehicles)
 
     // Calculate required diagram height based on lanes
@@ -359,12 +419,16 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
                       'LIVE'
                     ) : (
                       <>
-                        <span className="bus-card__gap bus-card__gap--ahead" title="Gap to bus ahead">
-                          {formatAheadGap(v.headwaySeconds)}
-                        </span>
-                        <span className="bus-card__gap bus-card__gap--behind" title="Gap to bus behind">
-                          {formatBehindGap(v.gapBehindSeconds)}
-                        </span>
+                        {v.headwaySeconds != null && (
+                          <span className="bus-card__gap bus-card__gap--ahead" title="Gap to bus ahead">
+                            {formatAheadGap(v.headwaySeconds)}
+                          </span>
+                        )}
+                        {v.gapBehindSeconds != null && (
+                          <span className="bus-card__gap bus-card__gap--behind" title="Gap to bus behind">
+                            {formatBehindGap(v.gapBehindSeconds)}
+                          </span>
+                        )}
                       </>
                     )}
                   </span>
