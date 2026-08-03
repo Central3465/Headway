@@ -4,7 +4,6 @@ import RouteControls from './components/RouteControls'
 import RoutesInputPanel from './components/RoutesInputPanel'
 import OptionsPanel from './components/OptionsPanel'
 import HelpPanel from './components/HelpPanel'
-import RareWorkingsPanel from './components/RareWorkingsPanel'
 import RouteDiagram from './components/RouteDiagram'
 import { fetchRouteBundle, fetchLineArrivals, getBustimesRouteId, fetchBustimesVehicles } from './api'
 import './App.css'
@@ -88,7 +87,6 @@ export default function App() {
     applyTheme(saved.theme)
     return saved
   })
-  const [rareWorkingsOpen, setRareWorkingsOpen] = useState(false)
 
   const routeStateRef = useRef(routeState)
   routeStateRef.current = routeState
@@ -231,7 +229,7 @@ export default function App() {
     <>
       <Header />
 
-      <RouteControls activeTab={activeTab} onTabChange={setActiveTab} onRareWorkingsClick={() => setRareWorkingsOpen(true)}>
+      <RouteControls activeTab={activeTab} onTabChange={setActiveTab}>
         {activeTab === 'routes' && (
           <RoutesInputPanel
             routeNumbers={routeInputs}
@@ -245,10 +243,8 @@ export default function App() {
         {activeTab === 'help' && <HelpPanel />}
       </RouteControls>
 
-      <RareWorkingsPanel isOpen={rareWorkingsOpen} onClose={() => setRareWorkingsOpen(false)} />
-
       {submittedRoutes.length === 0 && activeTab === 'routes' && (
-        <p className="empty-state">Enter a route number above and click Update Diagrams to start tracking buses.</p>
+        <p className="empty-state">Enter a route number above and click Update Diagrams to start tracking buses. <br></br> <b>You can set the target headway in the Options tab!</b></p>
       )}
 
       {submittedRoutes.map((routeId) => (

@@ -41,6 +41,18 @@
   white-space: nowrap;
 }
 
+:root[data-theme='dark'] .route-card__badge {
+  background: rgba(224, 164, 25, 0.2);
+  color: #f0c35d;
+}
+
+@media (prefers-color-scheme: dark) {
+  .route-card__badge {
+    background: rgba(224, 164, 25, 0.2);
+    color: #f0c35d;
+  }
+}
+
 .route-card__badge--muted {
   background: var(--social-bg);
   color: var(--text);
@@ -49,6 +61,18 @@
 .route-card__badge--error {
   background: rgba(220, 53, 69, 0.12);
   color: #c22638;
+}
+
+:root[data-theme='dark'] .route-card__badge--error {
+  background: rgba(220, 53, 69, 0.2);
+  color: #ff6b7a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .route-card__badge--error {
+    background: rgba(220, 53, 69, 0.2);
+    color: #ff6b7a;
+  }
 }
 
 .route-card__spacer {
@@ -244,6 +268,20 @@
   line-height: 1.1;
 }
 
+:root[data-theme='dark'] .route-diagram__stop {
+  background: #e6b800;
+  border-color: #b8941a;
+  color: #3d2e00;
+}
+
+@media (prefers-color-scheme: dark) {
+  .route-diagram__stop {
+    background: #e6b800;
+    border-color: #b8941a;
+    color: #3d2e00;
+  }
+}
+
 .bus-card {
   position: absolute;
   box-sizing: border-box;
@@ -288,14 +326,50 @@
   border-color: rgba(46, 158, 80, 0.5);
 }
 
+:root[data-theme='dark'] .bus-card--normal {
+  background: rgba(46, 158, 80, 0.25);
+  border-color: rgba(46, 158, 80, 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  .bus-card--normal {
+    background: rgba(46, 158, 80, 0.25);
+    border-color: rgba(46, 158, 80, 0.6);
+  }
+}
+
 .bus-card--gap {
   background: rgba(224, 164, 25, 0.2);
   border-color: rgba(224, 164, 25, 0.55);
 }
 
+:root[data-theme='dark'] .bus-card--gap {
+  background: rgba(224, 164, 25, 0.25);
+  border-color: rgba(224, 164, 25, 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  .bus-card--gap {
+    background: rgba(224, 164, 25, 0.25);
+    border-color: rgba(224, 164, 25, 0.6);
+  }
+}
+
 .bus-card--bunching {
   background: rgba(220, 53, 69, 0.18);
   border-color: rgba(220, 53, 69, 0.5);
+}
+
+:root[data-theme='dark'] .bus-card--bunching {
+  background: rgba(220, 53, 69, 0.25);
+  border-color: rgba(220, 53, 69, 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  .bus-card--bunching {
+    background: rgba(220, 53, 69, 0.25);
+    border-color: rgba(220, 53, 69, 0.6);
+  }
 }
 
 .bus-card--unknown {
@@ -315,6 +389,24 @@
 
 .bus-card--bustimes .bus-card__eta {
   color: #2b7de1;
+}
+
+:root[data-theme='dark'] .bus-card--bustimes {
+  border-left-color: #4a9ff5;
+}
+
+:root[data-theme='dark'] .bus-card--bustimes .bus-card__eta {
+  color: #4a9ff5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bus-card--bustimes {
+    border-left-color: #4a9ff5;
+  }
+
+  .bus-card--bustimes .bus-card__eta {
+    color: #4a9ff5;
+  }
 }
 
 .stop-arrivals-popup {
@@ -379,6 +471,16 @@
 
 .stop-arrivals-popup__error {
   color: #c22638;
+}
+
+:root[data-theme='dark'] .stop-arrivals-popup__error {
+  color: #ff6b7a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .stop-arrivals-popup__error {
+    color: #ff6b7a;
+  }
 }
 
 .stop-arrivals-popup__list {

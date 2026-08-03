@@ -68,6 +68,9 @@ Start both the frontend dev server and backend API server:
 npm run dev
 ```
 
+I do not recommend running it as a one-liner, I use concurrently to do this. 
+Instead, I recommend using two different terminals for the frontend and backend.
+
 This runs:
 - Vite dev server (frontend) on `http://localhost:5173`
 - Express server (backend API) on `http://localhost:3001`

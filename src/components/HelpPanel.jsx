@@ -48,8 +48,8 @@ export default function HelpPanel() {
           <a href="https://api.tfl.gov.uk" target="_blank" rel="noreferrer">
             TfL Unified API
           </a>
-          . Contains OS data © Crown copyright and database rights, and Geomni UK Map data © and database
-          rights. Developed by Hanlin Bai.
+          . Contains OS data © Crown copyright
+          rights. Developed by BSIndex.
         </p>
       </section>
     </div>

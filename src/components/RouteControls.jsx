@@ -47,7 +47,7 @@ function TabIcon({ icon }) {
   )
 }
 
-export default function RouteControls({ activeTab, onTabChange, onRareWorkingsClick, children }) {
+export default function RouteControls({ activeTab, onTabChange, children }) {
   return (
     <div className="controls">
       <nav className="controls__tabs">
@@ -62,15 +62,6 @@ export default function RouteControls({ activeTab, onTabChange, onRareWorkingsCl
             {tab.label}
           </button>
         ))}
-        <button
-          type="button"
-          className="controls__tab controls__tab--rare-workings"
-          onClick={onRareWorkingsClick}
-          title="View rare workings"
-        >
-          <TabIcon icon="zap" />
-          Rare Workings
-        </button>
       </nav>
       {children}
     </div>
