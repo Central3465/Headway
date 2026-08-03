@@ -33,7 +33,7 @@ export default function Header() {
       </div>
       <div className="app-header__meta">
         <p>
-          Developed by <span className="app-header__author">Hanlin Bai</span>
+          Developed by <span className="app-header__author">BSIndex</span>
         </p>
         <p className="app-header__clock">
           {DATE_FORMAT.format(now)} {formatTime(now)}
