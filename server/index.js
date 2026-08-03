@@ -109,6 +109,7 @@ app.get('/api/stop/:stopId/arrivals', async (req, res) => {
 
 app.get('/api/health', (req, res) => res.json({ ok: true }))
 
+const HOST = process.env.HOST || 'localhost'
 app.listen(PORT, () => {
-  console.log(`TfL proxy server listening on http://localhost:${PORT}`)
+  console.log(`TfL proxy server listening on http://${HOST}:${PORT}`)
 })
