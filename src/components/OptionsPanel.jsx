@@ -1,7 +1,22 @@
 import './OptionsPanel.css'
+import { useEffect } from 'react'
+import routeFrequency from '../../route_frequency.json'
 
-export default function OptionsPanel({ options, onChange }) {
+export default function OptionsPanel({ options, onChange, routes = [] }) {
   const update = (key, value) => onChange({ ...options, [key]: value })
+
+  useEffect(() => {
+    if (routes.length === 0) return
+
+    const frequencies = routes
+      .map(routeId => routeFrequency[routeId])
+      .filter(freq => freq !== undefined)
+
+    if (frequencies.length === 0) return
+
+    const median = frequencies.slice().sort((a, b) => a - b)[Math.floor(frequencies.length / 2)]
+    update('targetHeadwayMin', median)
+  }, [routes])
 
   return (
     <div className="options">

@@ -239,7 +239,7 @@ export default function App() {
             onClearAll={handleClearAll}
           />
         )}
-        {activeTab === 'options' && <OptionsPanel options={options} onChange={setOptions} />}
+        {activeTab === 'options' && <OptionsPanel options={options} onChange={setOptions} routes={submittedRoutes} />}
         {activeTab === 'help' && <HelpPanel />}
       </RouteControls>
 

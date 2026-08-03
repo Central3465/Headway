@@ -1,5 +1,5 @@
 import { bustimesFetch } from './bustimesClient.js'
-import { writeFileSync } from 'fs'
+import { writeFileSync, readFileSync, existsSync } from 'fs'
 
 const BUSTIMES_API_BASE = 'http://localhost:3001/api/bustimes'
 
@@ -63,115 +63,200 @@ function extractTimetableTimes(html) {
 }
 
 /**
- * Main function to calculate route frequency
- * 
- * Note: This script requires the server to be running on port 3001.
- * Start it with: node server/index.js
- * 
- * IMPORTANT: bustimes.org uses Cloudflare protection on HTML pages.
- * To scrape timetables, you may need to:
- * 1. Use a headless browser (Puppeteer/Playwright)
- * 2. Or manually access the site to get past Cloudflare challenges
+ * Read existing frequency data from JSON file
+ * Returns empty object if file doesn't exist or is invalid
  */
-async function calculateRouteFrequency(route) {
-  console.log(`Searching for route: ${route}`)
-  
-  // Step 1: Search for services via proxy API
-  const searchRes = await fetch(`${BUSTIMES_API_BASE}/services?search=${encodeURIComponent(route)}`)
-  if (!searchRes.ok) {
-    throw new Error(`Failed to search services: ${searchRes.status}`)
-  }
-  const searchData = await searchRes.json()
-  
-  if (!searchData.results || searchData.results.length === 0) {
-    console.error(`No results found for route: ${route}`)
-    return null
-  }
-
-  // Step 2: Filter to only region_id "L" (London region)
-  const filteredResults = searchData.results.filter(r => r.region_id === 'L')
-  
-  if (filteredResults.length === 0) {
-    console.error(`No results with region_id "L" found for route: ${route}`)
-    return null
-  }
-
-  // Take the first matching result
-  const service = filteredResults[0]
-  const slug = service.slug
-  const lineName = service.line_name
-  const serviceId = service.id
-  
-  console.log(`Found service: ${lineName} (${slug}, ID: ${serviceId})`)
-
-  // Step 3: Fetch the service page HTML via proxy API
-  console.log(`Fetching timetable page...`)
-  const pageRes = await fetch(`${BUSTIMES_API_BASE}/service-page?slug=${encodeURIComponent(slug)}`)
-  if (!pageRes.ok) {
-    const errorText = await pageRes.text()
-    throw new Error(`Failed to fetch service page: ${pageRes.status} - ${errorText}`)
-  }
-  const html = await pageRes.text()
-
-  // Check if we got Cloudflare challenge page
-  if (html.includes('Just a moment') || html.includes('cf_chl')) {
-    console.error('ERROR: bustimes.org is blocking requests with Cloudflare protection.')
-    console.error('The timetable HTML cannot be scraped directly.')
-    console.error('')
-    console.error('Solutions:')
-    console.error('1. Use a headless browser like Puppeteer or Playwright')
-    console.error('2. Access the site manually in a browser first to pass the challenge')
-    console.error('3. Check if bustimes.org offers a timetable API endpoint')
-    console.error('')
-    console.error(`Service URL: https://bustimes.org/services/${slug}`)
-    return null
-  }
-
-  // Step 4: Extract timetable times and calculate frequency
-  const times = extractTimetableTimes(html)
-  
-  if (!times) {
-    console.error('Could not extract timetable times from HTML')
-    console.error('HTML structure may have changed or timetable not found')
-    return null
-  }
-
-  console.log(`Extracted ${times.length} times from timetable`)
-  console.log(`First few times: ${times.slice(0, 5).join(', ')}`)
-
-  const frequency = calculateFrequency(times)
-  
-  if (frequency === null) {
-    console.error('Could not calculate frequency')
-    return null
-  }
-
-  console.log(`Calculated average frequency: ${frequency} minutes`)
-
-  // Step 5: Log to JSON file
-  const result = { [lineName]: frequency }
-  const jsonContent = JSON.stringify(result, null, 2)
-  
+function readExistingData() {
   const outputFile = 'route_frequency.json'
-  writeFileSync(outputFile, jsonContent)
-  console.log(`Result written to ${outputFile}: ${jsonContent}`)
-
-  return result
+  try {
+    const content = readFileSync(outputFile, 'utf-8')
+    return JSON.parse(content)
+  } catch (err) {
+    // File doesn't exist or invalid JSON - return empty object
+    return {}
+  }
 }
 
-// Run with command line argument or default
-const route = process.argv[2] || 'B14'
-calculateRouteFrequency(route)
-  .then(result => {
-    if (result) {
-      console.log('Success!')
-      process.exit(0)
-    } else {
-      console.log('Failed to calculate frequency')
-      process.exit(1)
+/**
+ * Write data to JSON file, preserving existing entries
+ */
+function saveFrequencyData(data) {
+  const outputFile = 'route_frequency.json'
+  const jsonContent = JSON.stringify(data, null, 2)
+  writeFileSync(outputFile, jsonContent)
+}
+
+/**
+ * Add a delay between requests to avoid rate limiting
+ */
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+/**
+ * Process a single route number
+ */
+async function processRoute(routeNumber, existingData) {
+  const route = String(routeNumber)
+  console.log(`\n--- Processing route ${route} ---`)
+  
+  // Check if route already exists in the file
+  if (existingData[route] !== undefined) {
+    console.log(`Route ${route} already exists in the file with frequency ${existingData[route]} minutes`)
+    console.log('Skipping...')
+    return existingData
+  }
+
+  try {
+    // Step 1: Search for services via proxy API
+    const searchRes = await fetch(`${BUSTIMES_API_BASE}/services?search=${encodeURIComponent(route)}`)
+    if (!searchRes.ok) {
+      console.log(`Search failed for route ${route}: ${searchRes.status}`)
+      return existingData
     }
-  })
-  .catch(err => {
-    console.error('Error:', err.message)
+    const searchData = await searchRes.json()
+    
+    if (!searchData.results || searchData.results.length === 0) {
+      console.log(`No results found for route: ${route}`)
+      return existingData
+    }
+
+    // Step 2: Filter to only region_id "L" (London region)
+    const filteredResults = searchData.results.filter(r => r.region_id === 'L')
+    
+    if (filteredResults.length === 0) {
+      console.log(`No London region results for route: ${route}`)
+      return existingData
+    }
+
+    // Take the first matching result
+    const service = filteredResults[0]
+    const slug = service.slug
+    const lineName = service.line_name
+    
+    console.log(`Found service: ${lineName} (${slug})`)
+
+    // Step 3: Fetch the service page HTML
+    console.log(`Fetching timetable page...`)
+    const pageRes = await fetch(`https://bustimes.org/services/${encodeURIComponent(slug)}`)
+    if (!pageRes.ok) {
+      console.log(`Failed to fetch service page: ${pageRes.status}`)
+      return existingData
+    }
+    const html = await pageRes.text()
+
+    // Check if we got Cloudflare challenge page
+    if (html.includes('Just a moment') || html.includes('cf_chl')) {
+      console.log('ERROR: Cloudflare protection detected - skipping this route')
+      console.log(`Service URL: https://bustimes.org/services/${slug}`)
+      return existingData
+    }
+
+    // Step 4: Extract timetable times and calculate frequency
+    const times = extractTimetableTimes(html)
+    
+    if (!times) {
+      console.log('Could not extract timetable times from HTML')
+      return existingData
+    }
+
+    console.log(`Extracted ${times.length} times from timetable`)
+
+    const frequency = calculateFrequency(times)
+    
+    if (frequency === null) {
+      console.log('Could not calculate frequency')
+      return existingData
+    }
+
+    console.log(`Calculated average frequency: ${frequency} minutes`)
+
+    // Step 5: Add new route to existing data
+    existingData[lineName] = frequency
+    saveFrequencyData(existingData)
+    
+    console.log(`✅ Added "${lineName}": ${frequency} minutes to route_frequency.json`)
+    
+    // Add a small delay to be nice to the server
+    await delay(1000)
+
+  } catch (err) {
+    console.log(`Error processing route ${route}: ${err.message}`)
+  }
+
+  return existingData
+}
+
+/**
+ * Process a range of route numbers
+ */
+async function processRouteRange(start, end) {
+  console.log(`Processing routes from ${start} to ${end}`)
+  console.log('=' .repeat(50))
+  
+  const existingData = readExistingData()
+  let processedCount = 0
+  let successCount = 0
+  
+  for (let i = start; i <= end; i++) {
+    // Skip special cases:
+    // - 700-999 are coaches/mobility services
+    // - N routes are handled separately
+    // - Also skip 600-699 (school services) if you want, but we'll include them as per your range
+    
+    // Skip 700-999 (coaches and mobility services)
+    if (i >= 700 && i <= 999) {
+      console.log(`Skipping route ${i} (coach/mobility range)`)
+      continue
+    }
+    
+    processedCount++
+    const result = await processRoute(i, existingData)
+    
+    // Check if this route was successfully added
+    // We need to compare with the previous state to detect changes
+    if (Object.keys(result).length > Object.keys(existingData).length) {
+      successCount++
+      // Update existingData to include the new route
+      Object.assign(existingData, result)
+    }
+    
+    // Add a delay between requests to avoid rate limiting
+    if (i < end) {
+      await delay(500)
+    }
+  }
+  
+  console.log('\n' + '=' .repeat(50))
+  console.log(`📊 Summary: Processed ${processedCount} routes, added ${successCount} new routes`)
+  console.log(`📁 Total routes in file: ${Object.keys(existingData).length}`)
+}
+
+/**
+ * Main function with improved error handling
+ */
+async function main() {
+  // Default range: 1-699 (standard bus routes)
+  // Excludes 700-999 (coaches/mobility)
+  // Excludes N-prefixed night routes (handled separately)
+  const start = 1
+  const end = 699
+  
+  console.log('🚌 London Bus Route Frequency Scanner')
+  console.log('=' .repeat(50))
+  console.log(`Scanning routes ${start}-${end} (excluding 700-999)`)
+  console.log(`Starting at: ${new Date().toLocaleString()}`)
+  console.log('=' .repeat(50))
+  
+  try {
+    await processRouteRange(start, end)
+    console.log(`\n✅ Scan complete at: ${new Date().toLocaleString()}`)
+    process.exit(0)
+  } catch (err) {
+    console.error('Fatal error:', err.message)
     process.exit(1)
-  })
+  }
+}
+
+// Run the script
+main()
