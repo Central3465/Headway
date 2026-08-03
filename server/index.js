@@ -96,6 +96,35 @@ app.get('/api/bustimes/vehicles', async (req, res) => {
   }
 })
 
+// Fetch bustimes service page HTML for timetable scraping
+app.get('/api/bustimes/service-page', async (req, res) => {
+  const slug = req.query.slug
+  if (!slug) {
+    res.status(400).json({ error: 'slug query parameter is required' })
+    return
+  }
+  try {
+    const BUSTIMES_BASE = 'https://bustimes.org'
+    const response = await fetch(BUSTIMES_BASE + '/services/' + encodeURIComponent(slug), {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.5',
+        'Referer': BUSTIMES_BASE,
+      }
+    })
+    if (!response.ok) {
+      res.status(response.status).json({ error: `Failed to fetch service page: ${response.status}` })
+      return
+    }
+    const html = await response.text()
+    res.send(html)
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ error: 'Unexpected server error' })
+  }
+})
+
 // Live arrivals for a specific stop — real-time, no caching.
 app.get('/api/stop/:stopId/arrivals', async (req, res) => {
   const { stopId } = req.params
