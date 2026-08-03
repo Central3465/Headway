@@ -224,6 +224,7 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
 
   const hasDisruption = data?.info?.disruptions?.length > 0
   const fullWidth = computed ? computed.trackWidth + CARD_W : 0
+  const fullHeight = computed ? computed.diagramHeight : 0
   const fitScale = containerWidth && fullWidth ? Math.min(1, containerWidth / fullWidth) : 1
 
   return (
@@ -288,14 +289,16 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
           className="route-diagram"
           ref={diagramRef}
           style={{
-            height: fitToScreen ? computed.diagramHeight * fitScale : computed.diagramHeight,
+            height: fitToScreen ? fullHeight * fitScale : fullHeight,
             overflowX: fitToScreen ? 'hidden' : 'auto',
+            overflowY: fitToScreen ? 'hidden' : 'hidden',
           }}
         >
           <div
             className="route-diagram__track"
             style={{
               width: computed.trackWidth + CARD_W,
+              height: fullHeight,
               transform: fitToScreen ? `scale(${fitScale})` : undefined,
               transformOrigin: 'top left',
             }}
