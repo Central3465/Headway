@@ -6,12 +6,47 @@
 }
 
 .empty-state-actions {
-  margin: 40px 28px;
-  text-align: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: linear-gradient(135deg, rgba(170, 59, 255, 0.1), rgba(192, 132, 252, 0.05));
+  border-bottom: 2px solid var(--accent-border);
+  padding: 16px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.empty-state-actions .empty-state {
+  margin: 0;
+  text-align: left;
+  font-size: 14px;
+  flex: 1;
 }
 
 .empty-state-actions .btn {
-  margin-top: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .empty-state-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .empty-state-actions .empty-state {
+    text-align: center;
+  }
+
+  .empty-state-actions .btn {
+    width: 100%;
+  }
 }
 
 #spacer {

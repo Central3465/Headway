@@ -75,13 +75,7 @@ function saveOptionsToLocalStorage(options) {
 // Apply theme to document
 function applyTheme(theme) {
   const root = document.documentElement
-  if (theme === 'dark') {
-    root.style.colorScheme = 'dark'
-  } else if (theme === 'light') {
-    root.style.colorScheme = 'light'
-  } else {
-    root.style.colorScheme = 'normal'
-  }
+  root.setAttribute('data-theme', theme)
 }
 
 export default function App() {
@@ -269,15 +263,6 @@ export default function App() {
           onRemove={() => handleRemoveRoute(routeId)}
         />
       ))}
-
-      {submittedRoutes.length === 0 && activeTab === 'routes' && routeInputs.some(r => r.trim()) && (
-        <div className="empty-state-actions">
-          <p className="empty-state">You have unsaved routes. Click Update Diagrams to track them.</p>
-          <button type="button" className="btn btn--primary" onClick={handleUpdate}>
-            Update Diagrams
-          </button>
-        </div>
-      )}
 
       <section id="spacer" />
     </>
