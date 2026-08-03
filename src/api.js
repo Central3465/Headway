@@ -1,5 +1,9 @@
+const API_BASE_URL = import.meta.env.DEV
+  ? import.meta.env.VITE_API_BASE_URL_LOCAL
+  : import.meta.env.VITE_API_BASE_URL
+
 async function getJson(path) {
-  const res = await fetch(path)
+  const res = await fetch(`${API_BASE_URL}${path}`)
   const data = await res.json().catch(() => null)
   if (!res.ok) {
     throw new Error(data?.error || `Request failed (${res.status})`)

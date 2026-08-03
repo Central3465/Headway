@@ -45,6 +45,15 @@
   font-weight: 600;
 }
 
+.controls__tab--rare-workings {
+  margin-left: auto;
+  color: #f59e0b;
+}
+
+.controls__tab--rare-workings:hover {
+  color: #fbbf24;
+}
+
 .controls__panel {
   padding: 20px;
 }

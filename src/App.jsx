@@ -4,6 +4,7 @@ import RouteControls from './components/RouteControls'
 import RoutesInputPanel from './components/RoutesInputPanel'
 import OptionsPanel from './components/OptionsPanel'
 import HelpPanel from './components/HelpPanel'
+import RareWorkingsPanel from './components/RareWorkingsPanel'
 import RouteDiagram from './components/RouteDiagram'
 import { fetchRouteBundle, fetchLineArrivals, getBustimesRouteId, fetchBustimesVehicles } from './api'
 import './App.css'
@@ -27,6 +28,7 @@ export default function App() {
   const [submittedRoutes, setSubmittedRoutes] = useState([])
   const [routeState, setRouteState] = useState({})
   const [options, setOptions] = useState(DEFAULT_OPTIONS)
+  const [rareWorkingsOpen, setRareWorkingsOpen] = useState(false)
 
   const routeStateRef = useRef(routeState)
   routeStateRef.current = routeState
@@ -157,7 +159,7 @@ export default function App() {
     <>
       <Header />
 
-      <RouteControls activeTab={activeTab} onTabChange={setActiveTab}>
+      <RouteControls activeTab={activeTab} onTabChange={setActiveTab} onRareWorkingsClick={() => setRareWorkingsOpen(true)}>
         {activeTab === 'routes' && (
           <RoutesInputPanel
             routeNumbers={routeInputs}
@@ -170,6 +172,8 @@ export default function App() {
         {activeTab === 'options' && <OptionsPanel options={options} onChange={setOptions} />}
         {activeTab === 'help' && <HelpPanel />}
       </RouteControls>
+
+      <RareWorkingsPanel isOpen={rareWorkingsOpen} onClose={() => setRareWorkingsOpen(false)} />
 
       {submittedRoutes.length === 0 && activeTab === 'routes' && (
         <p className="empty-state">Enter a route number above and click Update Diagrams to start tracking buses.</p>

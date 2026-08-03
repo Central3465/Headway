@@ -27,6 +27,16 @@ function TabIcon({ icon }) {
       </svg>
     )
   }
+  if (icon === 'zap') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+        />
+      </svg>
+    )
+  }
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -37,7 +47,7 @@ function TabIcon({ icon }) {
   )
 }
 
-export default function RouteControls({ activeTab, onTabChange, children }) {
+export default function RouteControls({ activeTab, onTabChange, onRareWorkingsClick, children }) {
   return (
     <div className="controls">
       <nav className="controls__tabs">
@@ -52,6 +62,15 @@ export default function RouteControls({ activeTab, onTabChange, children }) {
             {tab.label}
           </button>
         ))}
+        <button
+          type="button"
+          className="controls__tab controls__tab--rare-workings"
+          onClick={onRareWorkingsClick}
+          title="View rare workings"
+        >
+          <TabIcon icon="zap" />
+          Rare Workings
+        </button>
       </nav>
       {children}
     </div>

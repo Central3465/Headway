@@ -28,6 +28,13 @@ A real-time London bus tracking application that visualizes bus routes, headways
 
 ## Getting Started
 
+### Environment Variables
+Some need to be set in your .env:
+```env
+TFL_APP_ID=
+TFL_APP_Key=
+```
+
 ### Prerequisites
 
 - Node.js 18+ recommended
