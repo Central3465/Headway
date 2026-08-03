@@ -53,6 +53,20 @@ export default function OptionsPanel({ options, onChange }) {
           onChange={(e) => update('refreshSeconds', Number(e.target.value) || 10)}
         />
       </div>
+
+      <div className="options__field">
+        <label htmlFor="opt-theme">Theme</label>
+        <select
+          id="opt-theme"
+          value={options.theme}
+          onChange={(e) => update('theme', e.target.value)}
+        >
+          <option value="system">System default</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+        <p>Choose your preferred color theme for the application.</p>
+      </div>
     </div>
   )
 }

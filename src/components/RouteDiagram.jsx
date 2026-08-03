@@ -181,7 +181,7 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
     })
 
     const excludeIndices = new Set()
-    Object.entries(vehiclesByIdAndDir).forEach(([vehicleId, byDirection]) => {
+    Object.entries(vehiclesByIdAndDir).forEach(([, byDirection]) => {
       const directions = Object.keys(byDirection)
       if (directions.length === 2) {
         const dir1Vehicles = byDirection[directions[0]]
@@ -214,7 +214,6 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
     layoutCards(filteredVehicles)
 
     // Calculate required diagram height based on lanes
-    const topLanes = Math.max(...filteredVehicles.filter(v => v.side === 'top').map(v => v.laneIndex ?? -1), -1)
     const bottomLanes = Math.max(...filteredVehicles.filter(v => v.side === 'bottom').map(v => v.laneIndex ?? -1), -1)
     const spaceBelow = bottomLanes >= 0 ? CARD_GAP + (bottomLanes + 1) * LANE_STEP + CARD_H : 0
     const minDiagramHeight = LINE_Y + spaceBelow

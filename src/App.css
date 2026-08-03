@@ -5,6 +5,15 @@
   font-size: 15px;
 }
 
+.empty-state-actions {
+  margin: 40px 28px;
+  text-align: center;
+}
+
+.empty-state-actions .btn {
+  margin-top: 16px;
+}
+
 #spacer {
   height: 40px;
 }
