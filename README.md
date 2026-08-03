@@ -10,6 +10,8 @@ A real-time London bus tracking application that visualizes bus routes, headways
 - **Multi-Route Support**: Track multiple bus routes simultaneously
 - **Auto-Refresh**: Automatically update bus positions at configurable intervals
 - **Supplementary Data**: Enhanced vehicle tracking via bustimes.org integration
+- **Persistent Settings**: Your routes and preferences are automatically saved and restored on page reload
+- **Theme Selection**: Choose between light, dark, or system-default color themes
 
 ## Tech Stack
 
@@ -162,6 +164,11 @@ The application includes an options panel where you can configure:
 - **Average Stop Time (seconds)**: Time spent at each stop for calculations
 - **Auto-Refresh**: Enable/disable automatic updates
 - **Refresh Interval (seconds)**: How often to poll for updates
+- **Theme**: Choose between light, dark, or system-default color themes
+
+### Persistent Settings
+
+Your tracked routes and all option settings are automatically saved to your browser's local storage. When you return to the application, your previous session will be restored automatically. To clear saved routes, use the "Clear All" button in the Routes panel.
 
 ## Environment Variables
 

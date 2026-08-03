@@ -14,6 +14,8 @@ const DEFAULT_OPTIONS = {
   avgStopSeconds: 75,
   autoRefresh: true,
   refreshSeconds: 30,
+  showDirection: 'all', // 'all', 'inbound', 'outbound'
+  theme: 'system', // 'system', 'light', 'dark'
 }
 
 const ARRIVALS_CACHE_MS = 2 * 60 * 1000
@@ -22,17 +24,92 @@ function normalizeRoute(value) {
   return value.trim().toUpperCase()
 }
 
+// Load saved routes from localStorage
+function loadSavedRoutes() {
+  try {
+    const saved = localStorage.getItem('headway_routes')
+    if (saved) {
+      const routes = JSON.parse(saved)
+      if (Array.isArray(routes) && routes.length > 0) {
+        return routes.slice(0, 3)
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load saved routes:', e)
+  }
+  return ['', '', '']
+}
+
+// Save routes to localStorage
+function saveToLocalStorage(routes) {
+  try {
+    localStorage.setItem('headway_routes', JSON.stringify(routes.filter(Boolean)))
+  } catch (e) {
+    console.error('Failed to save routes:', e)
+  }
+}
+
+// Load saved options from localStorage
+function loadSavedOptions() {
+  try {
+    const saved = localStorage.getItem('headway_options')
+    if (saved) {
+      const options = JSON.parse(saved)
+      return { ...DEFAULT_OPTIONS, ...options }
+    }
+  } catch (e) {
+    console.error('Failed to load saved options:', e)
+  }
+  return DEFAULT_OPTIONS
+}
+
+// Save options to localStorage
+function saveOptionsToLocalStorage(options) {
+  try {
+    localStorage.setItem('headway_options', JSON.stringify(options))
+  } catch (e) {
+    console.error('Failed to save options:', e)
+  }
+}
+
+// Apply theme to document
+function applyTheme(theme) {
+  const root = document.documentElement
+  if (theme === 'dark') {
+    root.style.colorScheme = 'dark'
+  } else if (theme === 'light') {
+    root.style.colorScheme = 'light'
+  } else {
+    root.style.colorScheme = 'normal'
+  }
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('routes')
-  const [routeInputs, setRouteInputs] = useState(['', '', ''])
+  const [routeInputs, setRouteInputs] = useState(loadSavedRoutes)
   const [submittedRoutes, setSubmittedRoutes] = useState([])
   const [routeState, setRouteState] = useState({})
-  const [options, setOptions] = useState(DEFAULT_OPTIONS)
+  const [options, setOptions] = useState(() => {
+    const saved = loadSavedOptions()
+    applyTheme(saved.theme)
+    return saved
+  })
   const [rareWorkingsOpen, setRareWorkingsOpen] = useState(false)
 
   const routeStateRef = useRef(routeState)
   routeStateRef.current = routeState
   const arrivalsCacheRef = useRef({})
+
+  // Save routes to localStorage when submittedRoutes changes
+  useEffect(() => {
+    saveToLocalStorage(submittedRoutes)
+  }, [submittedRoutes])
+
+  // Save options and apply theme when options change
+  useEffect(() => {
+    saveOptionsToLocalStorage(options)
+    applyTheme(options.theme)
+  }, [options])
 
   // bustimes.org is a best-effort supplementary source: silently do nothing
   // if a route has no matching London service, or a lookup/poll fails.
@@ -123,6 +200,7 @@ export default function App() {
     setRouteInputs(['', '', ''])
     setSubmittedRoutes([])
     setRouteState({})
+    saveToLocalStorage([])
   }, [])
 
   const handleRemoveRoute = useCallback((routeId) => {
@@ -191,6 +269,15 @@ export default function App() {
           onRemove={() => handleRemoveRoute(routeId)}
         />
       ))}
+
+      {submittedRoutes.length === 0 && activeTab === 'routes' && routeInputs.some(r => r.trim()) && (
+        <div className="empty-state-actions">
+          <p className="empty-state">You have unsaved routes. Click Update Diagrams to track them.</p>
+          <button type="button" className="btn btn--primary" onClick={handleUpdate}>
+            Update Diagrams
+          </button>
+        </div>
+      )}
 
       <section id="spacer" />
     </>
