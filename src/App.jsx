@@ -17,7 +17,7 @@ const DEFAULT_OPTIONS = {
 }
 
 const ARRIVALS_CACHE_MS = 2 * 60 * 1000
-const MAX_ROUTES = 8
+const MAX_ROUTES = 3
 const FAVORITES_KEY = 'headway_favorites'
 
 function normalizeRoute(value) {
