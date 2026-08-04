@@ -3,29 +3,9 @@
 node_modules/
 
 # Build artifacts
-dist/
 build/
-*.js.map
-*.css.map
-
-# Logs and temp files
-*.log
-*.tmp
-*.swp
-
-# Environment
-.env
-.env.local
-*.env.*
-
-# Editors
-.vscode/
-.idea/
-
-# Coverage
-coverage/
-htmlcov/
-.coverage
+dist/
+target/
 
 # Python
 __pycache__/
@@ -33,24 +13,36 @@ __pycache__/
 *.pyo
 *.pyd
 .Python
-*.so
-.PyCharmCache
+env/
+venv/
+.venv/
+.ENV
+.python-version
 
-# Compiled
-*.class
-*.o
-*.obj
-*.out
-*.exe
-*.dll
-*.so
-*.a
+# Logs
+*.log
 
-# System
+# Environment variables
+.env
+.env.local
+.env.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
 .DS_Store
 Thumbs.db
 
-# Compressed
+# Coverage
+coverage/
+htmlcov/
+.coverage
+
+# Compressed files
 *.zip
 *.gz
 *.tar
@@ -73,10 +65,4 @@ Thumbs.db
 *.tar.bz2
 *.tar.xz
 *.tar.zst
-
-# Cache
-.mypy_cache/
-.pytest_cache/
-.gradle/
-target/
 ```

@@ -17,6 +17,8 @@ const DEFAULT_OPTIONS = {
 }
 
 const ARRIVALS_CACHE_MS = 2 * 60 * 1000
+const MAX_ROUTES = 8
+const FAVORITES_KEY = 'headway_favorites'
 
 function normalizeRoute(value) {
   return value.trim().toUpperCase()
@@ -29,13 +31,18 @@ function loadSavedRoutes() {
     if (saved) {
       const routes = JSON.parse(saved)
       if (Array.isArray(routes) && routes.length > 0) {
-        return routes.slice(0, 3)
+        // Pad or trim to MAX_ROUTES
+        const result = Array(MAX_ROUTES).fill('')
+        routes.slice(0, MAX_ROUTES).forEach((r, i) => {
+          result[i] = r
+        })
+        return result
       }
     }
   } catch (e) {
     console.error('Failed to load saved routes:', e)
   }
-  return ['', '', '']
+  return Array(MAX_ROUTES).fill('')
 }
 
 // Save routes to localStorage
@@ -45,6 +52,52 @@ function saveToLocalStorage(routes) {
   } catch (e) {
     console.error('Failed to save routes:', e)
   }
+}
+
+// Load favorites from localStorage
+function loadFavorites() {
+  try {
+    const saved = localStorage.getItem(FAVORITES_KEY)
+    if (saved) {
+      const favorites = JSON.parse(saved)
+      if (Array.isArray(favorites)) {
+        return favorites
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load favorites:', e)
+  }
+  return []
+}
+
+// Save favorite to localStorage
+function saveFavorite(route) {
+  try {
+    const favorites = loadFavorites()
+    if (!favorites.includes(route)) {
+      favorites.push(route)
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites))
+    }
+  } catch (e) {
+    console.error('Failed to save favorite:', e)
+  }
+}
+
+// Remove favorite from localStorage
+function removeFavorite(route) {
+  try {
+    const favorites = loadFavorites()
+    const filtered = favorites.filter((f) => f !== route)
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(filtered))
+  } catch (e) {
+    console.error('Failed to remove favorite:', e)
+  }
+}
+
+// Check if route is a favorite
+function isFavorite(route) {
+  const favorites = loadFavorites()
+  return favorites.includes(route)
 }
 
 // Load saved options from localStorage
@@ -188,7 +241,7 @@ export default function App() {
   }, [routeInputs, loadRoute])
 
   const handleClearAll = useCallback(() => {
-    setRouteInputs(['', '', ''])
+    setRouteInputs(Array(MAX_ROUTES).fill(''))
     setSubmittedRoutes([])
     setRouteState({})
     saveToLocalStorage([])
@@ -213,6 +266,23 @@ export default function App() {
     setRouteInputs((prev) => prev.map((v, i) => (i === index ? '' : v)))
   }, [])
 
+  const handleToggleFavorite = useCallback((routeId) => {
+    if (isFavorite(routeId)) {
+      removeFavorite(routeId)
+    } else {
+      saveFavorite(routeId)
+    }
+    // Force re-render by updating a dummy state
+    setRouteInputs((prev) => [...prev])
+  }, [])
+
+  const handleQuickSelectFavorite = useCallback((routeId) => {
+    // Find first empty slot or use first slot
+    const emptyIndex = routeInputs.findIndex((v) => !v.trim())
+    const targetIndex = emptyIndex >= 0 ? emptyIndex : 0
+    setRouteInputs((prev) => prev.map((v, i) => (i === targetIndex ? routeId : v)))
+  }, [routeInputs])
+
   useEffect(() => {
     if (!options.autoRefresh || submittedRoutes.length === 0) return undefined
     const id = setInterval(() => {
@@ -236,6 +306,9 @@ export default function App() {
             onClearRoute={handleClearRouteInput}
             onUpdate={handleUpdate}
             onClearAll={handleClearAll}
+            favorites={loadFavorites()}
+            onToggleFavorite={handleToggleFavorite}
+            onQuickSelectFavorite={handleQuickSelectFavorite}
           />
         )}
         {activeTab === 'options' && <OptionsPanel options={options} onChange={setOptions} routes={submittedRoutes} />}
@@ -256,6 +329,8 @@ export default function App() {
           options={options}
           onRetry={() => loadRoute(routeId)}
           onRemove={() => handleRemoveRoute(routeId)}
+          onToggleFavorite={handleToggleFavorite}
+          isFavorited={isFavorite(routeId)}
         />
       ))}
 

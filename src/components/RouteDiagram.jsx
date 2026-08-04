@@ -75,7 +75,7 @@ function layoutCards(vehicles) {
   return vehicles
 }
 
-export default function RouteDiagram({ lineId, status, error, data, options, onRetry, onRemove }) {
+export default function RouteDiagram({ lineId, status, error, data, options, onRetry, onRemove, onToggleFavorite, isFavorited }) {
   const diagramRef = useRef(null)
   const [fitToScreen, setFitToScreen] = useState(false)
   const [containerWidth, setContainerWidth] = useState(0)
@@ -262,6 +262,17 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
             onClick={() => setFitToScreen((v) => !v)}
           >
             ⛶
+          </button>
+        )}
+        {onToggleFavorite && (
+          <button
+            type="button"
+            className={`route-card__favorite${isFavorited ? ' is-active' : ''}`}
+            aria-label={isFavorited ? `Remove route ${lineId} from favorites` : `Add route ${lineId} to favorites`}
+            title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+            onClick={() => onToggleFavorite(lineId)}
+          >
+            {isFavorited ? '★' : '☆'}
           </button>
         )}
         <button type="button" className="route-card__remove" aria-label={`Remove route ${lineId}`} onClick={onRemove}>

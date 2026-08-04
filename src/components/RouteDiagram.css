@@ -143,6 +143,31 @@
   color: #c22638;
 }
 
+.route-card__favorite {
+  border: none;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.route-card__favorite:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.route-card__favorite.is-active {
+  color: #fbbf24;
+}
+
+.route-card__favorite.is-active:hover {
+  color: #f59e0b;
+}
+
 .route-card__loading,
 .route-card__error {
   padding: 28px 18px;
