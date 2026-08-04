@@ -1,38 +1,10 @@
 import './OptionsPanel.css'
-import { useEffect } from 'react'
-import routeFrequency from '../../route_frequency.json'
 
 export default function OptionsPanel({ options, onChange, routes = [] }) {
   const update = (key, value) => onChange({ ...options, [key]: value })
 
-  useEffect(() => {
-    if (routes.length === 0) return
-
-    const frequencies = routes
-      .map(routeId => routeFrequency[routeId])
-      .filter(freq => freq !== undefined)
-
-    if (frequencies.length === 0) return
-
-    const median = frequencies.slice().sort((a, b) => a - b)[Math.floor(frequencies.length / 2)]
-    update('targetHeadwayMin', median)
-  }, [routes])
-
   return (
     <div className="options">
-      <div className="options__field">
-        <label htmlFor="opt-headway">Target headway (minutes)</label>
-        <input
-          id="opt-headway"
-          type="number"
-          min={1}
-          max={60}
-          value={options.targetHeadwayMin}
-          onChange={(e) => update('targetHeadwayMin', Number(e.target.value) || 1)}
-        />
-        <p>Buses closer together than ~45% of this are flagged as bunching; further apart than ~160% are flagged as a gap.</p>
-      </div>
-
       <div className="options__field">
         <label htmlFor="opt-stop-seconds">Average time between stops (seconds)</label>
         <input
