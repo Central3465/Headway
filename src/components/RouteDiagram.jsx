@@ -8,6 +8,7 @@ import {
   formatBehindGap,
   abbreviateStopName,
 } from '../utils/headway'
+import routeFrequency from '../../route_frequency.json'
 import './RouteDiagram.css'
 
 const STOP_SPACING = 44
@@ -127,7 +128,8 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
     const rawVehicles = computeVehicleStates(stopsByDirection, arrivals.filter((a) => a.lineId === lineId.toLowerCase()), {
       avgStopSeconds: options.avgStopSeconds,
     })
-    const withStatus = withHeadwayStatus(rawVehicles, options.targetHeadwayMin * 60, options.avgStopSeconds).map((v) => ({
+    const routeHeadwayMin = routeFrequency[lineId] || 10
+    const withStatus = withHeadwayStatus(rawVehicles, routeHeadwayMin * 60, options.avgStopSeconds).map((v) => ({
       ...v,
       source: 'tfl',
     }))
@@ -220,7 +222,7 @@ export default function RouteDiagram({ lineId, status, error, data, options, onR
     const diagramHeight = Math.max(DIAGRAM_HEIGHT, minDiagramHeight)
 
     return { stopsByDirection, spineDirection, spineStops, vehicles: filteredVehicles, trackWidth, diagramHeight }
-  }, [data, lineId, options.avgStopSeconds, options.targetHeadwayMin])
+  }, [data, lineId, options.avgStopSeconds])
 
   const hasDisruption = data?.info?.disruptions?.length > 0
   const fullWidth = computed ? computed.trackWidth + CARD_W : 0

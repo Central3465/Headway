@@ -9,7 +9,6 @@ import { fetchRouteBundle, fetchLineArrivals, getBustimesRouteId, fetchBustimesV
 import './App.css'
 
 const DEFAULT_OPTIONS = {
-  targetHeadwayMin: 10,
   avgStopSeconds: 75,
   autoRefresh: true,
   refreshSeconds: 30,
@@ -244,7 +243,7 @@ export default function App() {
       </RouteControls>
 
       {submittedRoutes.length === 0 && activeTab === 'routes' && (
-        <p className="empty-state">Enter a route number above and click Update Diagrams to start tracking buses. <br></br> <b>You can set the target headway in the Options tab!</b></p>
+        <p className="empty-state">Enter a route number above and click Update Diagrams to start tracking buses.</p>
       )}
 
       {submittedRoutes.map((routeId) => (
