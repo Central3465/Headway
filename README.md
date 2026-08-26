@@ -1,5 +1,8 @@
 # Headway London
 
+> [!WARNING]
+> This project is deprecated. https://headway-wheat.vercel.app no longer works. However, this repo will still remain public for local use and production. Please note production use should not be used for financial gain.
+
 A real-time London bus tracking application that visualizes bus routes, headways, and live vehicle positions using data from [Transport for London (TfL)](https://api.tfl.gov.uk/) and [bustimes.org](https://bustimes.org/).
 
 ## Features
