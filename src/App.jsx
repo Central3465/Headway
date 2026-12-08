@@ -1,340 +1,172 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import Header from './components/Header'
-import RouteControls from './components/RouteControls'
-import RoutesInputPanel from './components/RoutesInputPanel'
-import OptionsPanel from './components/OptionsPanel'
-import HelpPanel from './components/HelpPanel'
-import RouteDiagram from './components/RouteDiagram'
-import { fetchRouteBundle, fetchLineArrivals, getBustimesRouteId, fetchBustimesVehicles } from './api'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { fetchRoutes } from './api'
+import { MAX_ROUTES, loadFavorites, loadRoutes, loadSettings, saveFavorites, saveRoutes, saveSettings } from './lib/settings'
+import TopBar from './components/TopBar'
+import RouteSearch from './components/RouteSearch'
+import RouteCard from './components/RouteCard'
+import SettingsDialog from './components/SettingsDialog'
+import HelpDialog from './components/HelpDialog'
+import Icon from './components/Icon'
 import './App.css'
 
-const DEFAULT_OPTIONS = {
-  avgStopSeconds: 75,
-  autoRefresh: true,
-  refreshSeconds: 30,
-  showDirection: 'all', // 'all', 'inbound', 'outbound'
-  theme: 'system', // 'system', 'light', 'dark'
-}
+const SUGGESTED = ['24', '25', '73', '149', '207', '453']
 
-const ARRIVALS_CACHE_MS = 2 * 60 * 1000
-const MAX_ROUTES = 3
-const FAVORITES_KEY = 'headway_favorites'
-
-function normalizeRoute(value) {
-  return value.trim().toUpperCase()
-}
-
-// Load saved routes from localStorage
-function loadSavedRoutes() {
-  try {
-    const saved = localStorage.getItem('headway_routes')
-    if (saved) {
-      const routes = JSON.parse(saved)
-      if (Array.isArray(routes) && routes.length > 0) {
-        // Pad or trim to MAX_ROUTES
-        const result = Array(MAX_ROUTES).fill('')
-        routes.slice(0, MAX_ROUTES).forEach((r, i) => {
-          result[i] = r
-        })
-        return result
-      }
-    }
-  } catch (e) {
-    console.error('Failed to load saved routes:', e)
-  }
-  return Array(MAX_ROUTES).fill('')
-}
-
-// Save routes to localStorage
-function saveToLocalStorage(routes) {
-  try {
-    localStorage.setItem('headway_routes', JSON.stringify(routes.filter(Boolean)))
-  } catch (e) {
-    console.error('Failed to save routes:', e)
-  }
-}
-
-// Load favorites from localStorage
-function loadFavorites() {
-  try {
-    const saved = localStorage.getItem(FAVORITES_KEY)
-    if (saved) {
-      const favorites = JSON.parse(saved)
-      if (Array.isArray(favorites)) {
-        return favorites
-      }
-    }
-  } catch (e) {
-    console.error('Failed to load favorites:', e)
-  }
-  return []
-}
-
-// Save favorite to localStorage
-function saveFavorite(route) {
-  try {
-    const favorites = loadFavorites()
-    if (!favorites.includes(route)) {
-      favorites.push(route)
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites))
-    }
-  } catch (e) {
-    console.error('Failed to save favorite:', e)
-  }
-}
-
-// Remove favorite from localStorage
-function removeFavorite(route) {
-  try {
-    const favorites = loadFavorites()
-    const filtered = favorites.filter((f) => f !== route)
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(filtered))
-  } catch (e) {
-    console.error('Failed to remove favorite:', e)
-  }
-}
-
-// Check if route is a favorite
-function isFavorite(route) {
-  const favorites = loadFavorites()
-  return favorites.includes(route)
-}
-
-// Load saved options from localStorage
-function loadSavedOptions() {
-  try {
-    const saved = localStorage.getItem('headway_options')
-    if (saved) {
-      const options = JSON.parse(saved)
-      return { ...DEFAULT_OPTIONS, ...options }
-    }
-  } catch (e) {
-    console.error('Failed to load saved options:', e)
-  }
-  return DEFAULT_OPTIONS
-}
-
-// Save options to localStorage
-function saveOptionsToLocalStorage(options) {
-  try {
-    localStorage.setItem('headway_options', JSON.stringify(options))
-  } catch (e) {
-    console.error('Failed to save options:', e)
-  }
-}
-
-// Apply theme to document
-function applyTheme(theme) {
-  const root = document.documentElement
-  root.setAttribute('data-theme', theme)
+function RouteChip({ id, info, onClick, onRemove }) {
+  return (
+    <span className="chip">
+      <button type="button" className="chip__main" onClick={onClick} title={info ? `${info.from} ↔ ${info.to}` : undefined}>
+        <span className={`route-badge route-badge--sm${/^N\d/.test(id) ? ' route-badge--night' : ''}`}>{id}</span>
+        {info && <span className="chip__text">{info.to}</span>}
+      </button>
+      {onRemove && (
+        <button type="button" className="chip__remove" onClick={onRemove} aria-label={`Remove ${id} from favourites`}>
+          <Icon name="close" size={12} />
+        </button>
+      )}
+    </span>
+  )
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('routes')
-  const [routeInputs, setRouteInputs] = useState(loadSavedRoutes)
-  const [submittedRoutes, setSubmittedRoutes] = useState([])
-  const [routeState, setRouteState] = useState({})
-  const [options, setOptions] = useState(() => {
-    const saved = loadSavedOptions()
-    applyTheme(saved.theme)
-    return saved
-  })
+  const [routes, setRoutes] = useState(loadRoutes)
+  const [favorites, setFavorites] = useState(loadFavorites)
+  const [settings, setSettings] = useState(loadSettings)
+  const [routeList, setRouteList] = useState([])
+  const [dialog, setDialog] = useState(null)
 
-  const routeStateRef = useRef(routeState)
-  routeStateRef.current = routeState
-  const arrivalsCacheRef = useRef({})
-
-  // Save routes to localStorage when submittedRoutes changes
   useEffect(() => {
-    saveToLocalStorage(submittedRoutes)
-  }, [submittedRoutes])
-
-  // Save options and apply theme when options change
-  useEffect(() => {
-    saveOptionsToLocalStorage(options)
-    applyTheme(options.theme)
-  }, [options])
-
-  // bustimes.org is a best-effort supplementary source: silently do nothing
-  // if a route has no matching London service, or a lookup/poll fails.
-  const loadBustimesVehicles = useCallback(async (routeId) => {
-    let serviceId = routeStateRef.current[routeId]?.data?.bustimesServiceId
-    try {
-      if (!serviceId) {
-        const matches = await getBustimesRouteId(routeId)
-        serviceId = matches[0]?.id
-        if (!serviceId) return
-      }
-      const bustimesVehicles = await fetchBustimesVehicles(serviceId)
-      const THREE_MINUTES_MS = 3 * 60 * 1000
-      const now = Date.now()
-      const recentVehicles = bustimesVehicles.filter(vehicle => {
-        const vehicleTime = new Date(vehicle.datetime).getTime()
-        return (now - vehicleTime) < THREE_MINUTES_MS
+    const controller = new AbortController()
+    fetchRoutes({ signal: controller.signal })
+      .then(setRouteList)
+      .catch(() => {
+        // Search still accepts route numbers typed in full.
       })
-      setRouteState((prev) => {
-        const entry = prev[routeId]
-        if (!entry || !entry.data) return prev
-        return { ...prev, [routeId]: { ...entry, data: { ...entry.data, bustimesServiceId: serviceId, bustimesVehicles: recentVehicles } } }
-      })
-    } catch {
-      // Ignore
-    }
+    return () => controller.abort()
   }, [])
 
-  const loadRoute = useCallback(async (routeId) => {
-    setRouteState((prev) => ({
-      ...prev,
-      [routeId]: { status: 'loading', error: null, data: prev[routeId]?.data ?? null },
-    }))
-    try {
-      const data = await fetchRouteBundle(routeId)
-      if (data.arrivals?.length > 0) {
-        arrivalsCacheRef.current[routeId] = { arrivals: data.arrivals, timestamp: Date.now() }
-      } else {
-        delete arrivalsCacheRef.current[routeId]
-      }
-      setRouteState((prev) => ({ ...prev, [routeId]: { status: 'ready', error: null, data } }))
-      loadBustimesVehicles(routeId)
-    } catch (err) {
-      setRouteState((prev) => ({
-        ...prev,
-        [routeId]: { status: 'error', error: err.message, data: prev[routeId]?.data ?? null },
-      }))
-    }
-  }, [loadBustimesVehicles])
+  useEffect(() => saveRoutes(routes), [routes])
+  useEffect(() => saveFavorites(favorites), [favorites])
+  useEffect(() => {
+    saveSettings(settings)
+    if (settings.theme === 'system') document.documentElement.removeAttribute('data-theme')
+    else document.documentElement.setAttribute('data-theme', settings.theme)
+  }, [settings])
 
-  const refreshArrivals = useCallback(async (routeId) => {
-    const current = routeStateRef.current[routeId]
-    if (!current || current.status !== 'ready' || !current.data) return
-    try {
-      const fetched = await fetchLineArrivals(routeId)
-      const now = Date.now()
-      let arrivals = fetched
-      if (fetched.length > 0) {
-        arrivalsCacheRef.current[routeId] = { arrivals: fetched, timestamp: now }
-      } else {
-        // TfL sometimes returns an empty list for a live route; ride out
-        // short gaps by keeping the last known positions for up to 2 minutes.
-        const cached = arrivalsCacheRef.current[routeId]
-        if (cached && now - cached.timestamp < ARRIVALS_CACHE_MS) {
-          arrivals = cached.arrivals
-        }
-      }
-      setRouteState((prev) => {
-        const entry = prev[routeId]
-        if (!entry || !entry.data) return prev
-        return { ...prev, [routeId]: { ...entry, data: { ...entry.data, arrivals } } }
-      })
-    } catch {
-      // Keep showing the last known positions if a background refresh fails.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.target.closest('input, textarea, select, [contenteditable]')) return
+      e.preventDefault()
+      document.querySelector('.search__input')?.focus()
     }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const handleUpdate = useCallback(() => {
-    const ids = [...new Set(routeInputs.map(normalizeRoute).filter(Boolean))]
-    setSubmittedRoutes(ids)
-    ids.forEach((id) => {
-      const existing = routeStateRef.current[id]
-      if (!existing || existing.status === 'error') loadRoute(id)
+  const routeInfo = useMemo(() => new Map(routeList.map((r) => [r.id, r])), [routeList])
+
+  const addRoute = useCallback((id) => {
+    setRoutes((prev) => {
+      if (prev.includes(id)) return prev
+      return [id, ...prev].slice(0, MAX_ROUTES)
     })
-  }, [routeInputs, loadRoute])
-
-  const handleClearAll = useCallback(() => {
-    setRouteInputs(Array(MAX_ROUTES).fill(''))
-    setSubmittedRoutes([])
-    setRouteState({})
-    saveToLocalStorage([])
+    // Bring the (possibly existing) card into view.
+    requestAnimationFrame(() => document.getElementById(`card-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }, [])
 
-  const handleRemoveRoute = useCallback((routeId) => {
-    setSubmittedRoutes((prev) => prev.filter((id) => id !== routeId))
-    setRouteInputs((prev) => prev.map((v) => (normalizeRoute(v) === routeId ? '' : v)))
-    setRouteState((prev) => {
-      const next = { ...prev }
-      delete next[routeId]
-      return next
-    })
-    delete arrivalsCacheRef.current[routeId]
-  }, [])
+  const removeRoute = useCallback((id) => setRoutes((prev) => prev.filter((r) => r !== id)), [])
 
-  const handleRouteNumberChange = useCallback((index, value) => {
-    setRouteInputs((prev) => prev.map((v, i) => (i === index ? value : v)))
-  }, [])
+  const toggleFavorite = useCallback(
+    (id) => setFavorites((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id])),
+    [],
+  )
 
-  const handleClearRouteInput = useCallback((index) => {
-    setRouteInputs((prev) => prev.map((v, i) => (i === index ? '' : v)))
-  }, [])
+  const toggleTheme = () => {
+    const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    const isDark = settings.theme === 'dark' || (settings.theme === 'system' && systemDark)
+    setSettings((s) => ({ ...s, theme: isDark ? 'light' : 'dark' }))
+  }
 
-  const handleToggleFavorite = useCallback((routeId) => {
-    if (isFavorite(routeId)) {
-      removeFavorite(routeId)
-    } else {
-      saveFavorite(routeId)
-    }
-    // Force re-render by updating a dummy state
-    setRouteInputs((prev) => [...prev])
-  }, [])
-
-  const handleQuickSelectFavorite = useCallback((routeId) => {
-    // Find first empty slot or use first slot
-    const emptyIndex = routeInputs.findIndex((v) => !v.trim())
-    const targetIndex = emptyIndex >= 0 ? emptyIndex : 0
-    setRouteInputs((prev) => prev.map((v, i) => (i === targetIndex ? routeId : v)))
-  }, [routeInputs])
-
-  useEffect(() => {
-    if (!options.autoRefresh || submittedRoutes.length === 0) return undefined
-    const id = setInterval(() => {
-      submittedRoutes.forEach((routeId) => {
-        refreshArrivals(routeId)
-        loadBustimesVehicles(routeId)
-      })
-    }, options.refreshSeconds * 1000)
-    return () => clearInterval(id)
-  }, [options.autoRefresh, options.refreshSeconds, submittedRoutes, refreshArrivals, loadBustimesVehicles])
+  const quickPicks = favorites.filter((f) => !routes.includes(f))
 
   return (
     <>
-      <Header />
+      <TopBar theme={settings.theme} onToggleTheme={toggleTheme} onOpenSettings={() => setDialog('settings')} onOpenHelp={() => setDialog('help')}>
+        <RouteSearch routes={routeList} activeRoutes={routes} onAdd={addRoute} disabled={routes.length >= MAX_ROUTES} autoFocus={routes.length === 0} />
+      </TopBar>
 
-      <RouteControls activeTab={activeTab} onTabChange={setActiveTab}>
-        {activeTab === 'routes' && (
-          <RoutesInputPanel
-            routeNumbers={routeInputs}
-            onRouteNumberChange={handleRouteNumberChange}
-            onClearRoute={handleClearRouteInput}
-            onUpdate={handleUpdate}
-            onClearAll={handleClearAll}
-            favorites={loadFavorites()}
-            onToggleFavorite={handleToggleFavorite}
-            onQuickSelectFavorite={handleQuickSelectFavorite}
-          />
+      <main className="app">
+        {quickPicks.length > 0 && routes.length > 0 && (
+          <nav className="app__favorites" aria-label="Favourite routes">
+            <span>Favourites</span>
+            {quickPicks.map((id) => (
+              <RouteChip key={id} id={id} info={routeInfo.get(id)} onClick={() => addRoute(id)} />
+            ))}
+          </nav>
         )}
-        {activeTab === 'options' && <OptionsPanel options={options} onChange={setOptions} routes={submittedRoutes} />}
-        {activeTab === 'help' && <HelpPanel />}
-      </RouteControls>
 
-      {submittedRoutes.length === 0 && activeTab === 'routes' && (
-        <p className="empty-state">Enter a route number above and click Update Diagrams to start tracking buses.</p>
-      )}
+        {routes.length === 0 ? (
+          <section className="welcome">
+            <div className="welcome__art" aria-hidden="true">
+              <svg viewBox="0 0 320 90">
+                <line x1="20" y1="30" x2="300" y2="30" className="welcome__rail" />
+                <line x1="20" y1="62" x2="300" y2="62" className="welcome__rail" />
+                {[40, 92, 112, 210, 268].map((x, i) => (
+                  <rect key={x} x={x - 9} y={24} width={18} height={12} rx={4} className={['ok', 'bunched', 'bunched', 'ok', 'gap'][i]} />
+                ))}
+                {[70, 150, 230, 290].map((x) => (
+                  <rect key={x} x={x - 9} y={56} width={18} height={12} rx={4} className="ok" />
+                ))}
+              </svg>
+            </div>
+            <h1>See where London’s buses are bunching</h1>
+            <p>
+              Search for a route to see every bus on it, the gap between each one, and whether they’re keeping to the timetable. Data from TfL
+              iBus, Countdown and bustimes.org, updated live.
+            </p>
+            {favorites.length > 0 && (
+              <div className="welcome__group">
+                <h2>Your favourites</h2>
+                <div className="welcome__chips">
+                  {favorites.map((id) => (
+                    <RouteChip key={id} id={id} info={routeInfo.get(id)} onClick={() => addRoute(id)} onRemove={() => toggleFavorite(id)} />
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="welcome__group">
+              <h2>Try a busy route</h2>
+              <div className="welcome__chips">
+                {SUGGESTED.map((id) => (
+                  <RouteChip key={id} id={id} info={routeInfo.get(id)} onClick={() => addRoute(id)} />
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : (
+          <div className="app__cards">
+            {routes.map((id) => (
+              <div key={id} id={`card-${id}`} className="app__card-anchor">
+                <RouteCard
+                  lineId={id}
+                  routeInfo={routeInfo.get(id)}
+                  settings={settings}
+                  isFavorite={favorites.includes(id)}
+                  onToggleFavorite={toggleFavorite}
+                  onRemove={removeRoute}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
 
-      {submittedRoutes.map((routeId) => (
-        <RouteDiagram
-          key={routeId}
-          lineId={routeId}
-          status={routeState[routeId]?.status ?? 'loading'}
-          error={routeState[routeId]?.error}
-          data={routeState[routeId]?.data}
-          options={options}
-          onRetry={() => loadRoute(routeId)}
-          onRemove={() => handleRemoveRoute(routeId)}
-          onToggleFavorite={handleToggleFavorite}
-          isFavorited={isFavorite(routeId)}
-        />
-      ))}
+      <footer className="app__footer">
+        Powered by TfL Open Data · Vehicle data from bustimes.org · Developed by BSIndex
+      </footer>
 
-      <section id="spacer" />
+      <SettingsDialog open={dialog === 'settings'} onClose={() => setDialog(null)} settings={settings} onChange={setSettings} />
+      <HelpDialog open={dialog === 'help'} onClose={() => setDialog(null)} />
     </>
   )
 }
