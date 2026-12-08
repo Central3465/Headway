@@ -26,6 +26,7 @@ venv/
 .env
 .env.local
 .env.*
+!.env.example
 
 # IDE
 .vscode/
@@ -66,3 +67,5 @@ htmlcov/
 *.tar.xz
 *.tar.zst
 ```
+# iBus static data cache
+server/.cache/
